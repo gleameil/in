@@ -1,10 +1,19 @@
 import { ImagePathAndAltText } from "../shared.constants";
 import { BEGINNING_OF_FEBRUARY, END_OF_FEBRUARY, FEBRUARY_FAVICON, LIMIT_OF_FEBRUARY_FORESIGHT_KEY, LIMITLESS } from "./time.februaryConstants";
 import { BEGINNING_OF_JANUARY, Day, JANUARY_FAVICON, JANUARY_SCHEDULE, Time, TimeForDay, TIMES } from "./time.januaryConstants";
-import { FAVICON_LINK_IDS, WindowWithClock } from "./time.sharedConstants";
+import { FAVICON_LINK_IDS, TIME_DELIBERATELY_SET_KEY, WindowWithClock } from "./time.sharedConstants";
 
 export function setMaxTime(time: string) {
   localStorage.setItem(LIMIT_OF_FEBRUARY_FORESIGHT_KEY, time);
+}
+
+export function setTimeDeliberatelySet(deliberatelySet: boolean) {
+  localStorage.setItem(TIME_DELIBERATELY_SET_KEY, `${deliberatelySet}`);
+}
+
+export function wasTimeDeliberatelySet(): boolean {
+  const timeDeliberatelySetString = localStorage.getItem(TIME_DELIBERATELY_SET_KEY);
+  return timeDeliberatelySetString === 'true';
 }
 
 export function isValidTime(time?: Date): boolean {
@@ -91,6 +100,7 @@ export function setTimeFromQuery(query: URLSearchParams) {
   // should never be falsy, aka 0, aka the epoch, because this creation does not go that far back in time
   if (evernostianNowTimestamp) {
     setTime(new Date(evernostianNowTimestamp));
+    setTimeDeliberatelySet(true);
   } else {
     setTime(getTime());
   }
