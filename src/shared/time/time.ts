@@ -233,6 +233,9 @@ export function goToNextKindOfWeather() {
     let newWeather = oldWeather;
     while (newWeather === oldWeather) {
       goToNextTimeOfDay();
+      if (month() !== 0) {
+        break;
+      } 
       const newTime = timeOfDayFromDate();
       const newDay = dayOfTheMonth();
       newWeather = JANUARY_SCHEDULE[newDay - 1][newTime.name].weather;
