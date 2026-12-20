@@ -1,7 +1,7 @@
 import { createDivWithElements, removeByClassName, createImage, setBackground, createAudio, urlForOutNow } from "../../../shared/shared.helpers.ts";
 import { SHARED_IMAGES } from "../../../shared/shared.constants.ts";
 import { JANUARY_COLORS } from "../../../shared/color";
-import { goToNextKindOfWeather, scheduleForNow, setTimeDeliberatelySet, wasTimeDeliberatelySet } from "../../../shared/time/time";
+import { canVisitNightOrOut, goToNextKindOfWeather, scheduleForNow,  } from "../../../shared/time/time";
 import { lookAtBooks } from "../../books/books";
 import { setUpGarbage } from "../../garbage/garbage";
 import { setUpDarkRoom } from "../../darkRoom/darkRoom";
@@ -65,10 +65,9 @@ export function homeJanuary(comeHome: () => void) {
   const windowImage = createImage(HOME_IMAGES.window, ['home'], 'window-image');
   const windowDiv = createItem(windowImage, 'window', () => {
     // Another way out of Out (rather grim, will grow fuller and fuller of potential) or night (beautiful but uneventful)
-    if (!wasTimeDeliberatelySet() && ['night', 'cloudy'].includes(scheduleForNow().weather)) {
+    if (!canVisitNightOrOut() && ['night', 'cloudy'].includes(scheduleForNow().weather)) {
       goToNextKindOfWeather();
     }
-    setTimeDeliberatelySet(false);
     window.location.assign(urlForOutNow());
   });
   

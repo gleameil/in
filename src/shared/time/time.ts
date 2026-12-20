@@ -7,13 +7,13 @@ export function setMaxTime(time: string) {
   localStorage.setItem(LIMIT_OF_FEBRUARY_FORESIGHT_KEY, time);
 }
 
-export function setTimeDeliberatelySet(deliberatelySet: boolean) {
-  localStorage.setItem(TIME_DELIBERATELY_SET_KEY, `${deliberatelySet}`);
+function setCanVisitNightOrOut(canVisitNightOrOutValue: boolean) {
+  localStorage.setItem(TIME_DELIBERATELY_SET_KEY, `${canVisitNightOrOutValue}`);
 }
 
-export function wasTimeDeliberatelySet(): boolean {
-  const timeDeliberatelySetString = localStorage.getItem(TIME_DELIBERATELY_SET_KEY);
-  return timeDeliberatelySetString === 'true';
+export function canVisitNightOrOut(): boolean {
+  const canVisitNightString = localStorage.getItem(TIME_DELIBERATELY_SET_KEY);
+  return canVisitNightString === 'true';
 }
 
 export function isValidTime(time?: Date): boolean {
@@ -65,12 +65,23 @@ function showFaviconForMonth(month: number) {
 // Or if you set it yourself from the laptop
 // Of course, if you're willing to convert times to and from numerical timestamps,
 // You can do this in your own localstorage or via a query param as well
-export function setTime(time: Date) {
+export function setTime(time: Date, { precision }: { precision: 'minute' | 'day' | 'drift'}) {
   if (isValidTime(time)) {
     if (getTime().getMonth() !== time.getMonth()) {
       showFaviconForMonth(time.getMonth());
     }
     localStorage.setItem('evernostianNow', `${time.getTime()}`);
+    const isJanuary = time.getMonth() === 0;
+    // should be able to visit Cloudy/Out (infinite in January) or Night (long)
+    // if you are trying to (precision: 'minute')
+    // if you just came back from these times 
+    // or blundered into them through the passing of time
+    // in Jennie's Room (precision: 'drift') or the February calendar (precision: 'day')
+    // better to skip
+    // skipping itself leaves the precision 'drift'
+    if (isJanuary) {
+      setCanVisitNightOrOut(precision === 'minute');
+    }
   }
 }
 // the time stored in your browser's localStorage, or, failing that,
@@ -87,9 +98,9 @@ export function getTime(): Date {
 export function advanceTimeBy(minutes: number) {
   const newTime = new Date(getTime().valueOf() + 60000 * minutes);
   if (isValidTime(newTime) && newTime.getTime() < BEGINNING_OF_FEBRUARY) {
-    setTime(new Date(getTime().valueOf() + 60000 * minutes))
+    setTime(new Date(getTime().valueOf() + 60000 * minutes), { precision: 'drift' })
   } else {
-    setTime(new Date(BEGINNING_OF_FEBRUARY));
+    setTime(new Date(BEGINNING_OF_FEBRUARY), { precision: 'drift' });
     stopTime();
   }
 }
@@ -99,10 +110,9 @@ export function setTimeFromQuery(query: URLSearchParams) {
   const evernostianNowTimestamp = parseInt(evernostianNowStringFromQuery ?? '');
   // should never be falsy, aka 0, aka the epoch, because this creation does not go that far back in time
   if (evernostianNowTimestamp) {
-    setTime(new Date(evernostianNowTimestamp));
-    setTimeDeliberatelySet(true);
+    setTime(new Date(evernostianNowTimestamp), { precision: 'drift' });
   } else {
-    setTime(getTime());
+    setTime(getTime(), { precision: 'drift' });
   }
 }
 
@@ -190,15 +200,15 @@ export function goToNextTimeOfDay() {
   if (nextIndex === TIMES.length) {
     if (currentDay + 1 > 31) {
       // Where we loop back to the beginning. Expect this to change very soon.
-      setTime(new Date(2024, 0)); 
+      setTime(new Date(BEGINNING_OF_FEBRUARY), { precision: 'drift' }); 
     } else {
-      setTime(new Date(2024, 0, currentDay + 1));
+      setTime(new Date(2024, 0, currentDay + 1),{ precision: 'drift' }); // ???
     }
   } else {
     const nextTimeOfDay = TIMES[nextIndex]
     const nextTimeOfDayInSchedule = JANUARY_SCHEDULE[currentDay - 1][nextTimeOfDay.name]
     const nextTime = new Date(2024, 0, currentDay, nextTimeOfDayInSchedule.hours, nextTimeOfDayInSchedule.minutes);
-    setTime(nextTime);
+    setTime(nextTime, { precision: 'drift' });
   }
 }
 

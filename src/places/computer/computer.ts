@@ -1,7 +1,7 @@
 import { JANUARY_COLORS } from "../../shared/color";
 import { createDivWithElements, createHomewardButton, removeByClassName, setBackground } from "../../shared/shared.helpers.ts";
 import { BEGINNING_OF_JANUARY } from "../../shared/time/time.januaryConstants.ts";
-import { getTime, lastValidTime, setTime, setTimeDeliberatelySet } from "../../shared/time/time";
+import { getTime, lastValidTime, setTime } from "../../shared/time/time";
 import { APPS } from "./computer.constants";
 import './computer.css';
 import { dateTimeStringFromDate } from "./computer.helpers";
@@ -40,8 +40,7 @@ function setUpTaskbar() {
   
   dateTimePicker.addEventListener('change', (event) => {
     const chosenDate = new Date((event.target as HTMLInputElement)?.value);
-    setTime(chosenDate);
-    setTimeDeliberatelySet(true);
+    setTime(chosenDate, { precision: 'minute' });
   })
   return createDivWithElements([dateTimePicker], ['computer'], 'computer-taskbar');
 }
