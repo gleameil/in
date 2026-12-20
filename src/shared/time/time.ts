@@ -96,11 +96,19 @@ export function getTime(): Date {
 // Time only advances autonomously in January while you're inside
 // February time advances when you achieve goals
 export function advanceTimeBy(minutes: number) {
-  const newTime = new Date(getTime().valueOf() + 60000 * minutes);
-  if (isValidTime(newTime) && newTime.getTime() < BEGINNING_OF_FEBRUARY) {
-    setTime(new Date(getTime().valueOf() + 60000 * minutes), { precision: 'drift' })
+  const oldTime = getTime();
+  const newTime = new Date(oldTime.valueOf() + 60000 * minutes);
+  let precision: 'drift' | 'minute' | 'day'; 
+  if (timeOfDayFromDate(newTime) === timeOfDayFromDate(oldTime)) {
+    precision = canVisitNightOrOut() ? 'minute' : 'drift';
   } else {
-    setTime(new Date(BEGINNING_OF_FEBRUARY), { precision: 'drift' });
+    precision = 'drift';
+  }
+
+  if (isValidTime(newTime) && newTime.getTime() < BEGINNING_OF_FEBRUARY) {
+    setTime(new Date(getTime().valueOf() + 60000 * minutes), { precision })
+  } else {
+    setTime(new Date(BEGINNING_OF_FEBRUARY), { precision });
     stopTime();
   }
 }
@@ -110,7 +118,11 @@ export function setTimeFromQuery(query: URLSearchParams) {
   const evernostianNowTimestamp = parseInt(evernostianNowStringFromQuery ?? '');
   // should never be falsy, aka 0, aka the epoch, because this creation does not go that far back in time
   if (evernostianNowTimestamp) {
-    setTime(new Date(evernostianNowTimestamp), { precision: 'drift' });
+    // Setting the time by typing the timestamp manually should allow visiting Out and night
+    // Setting the time automatically on returning to in from out should not
+    // The presence of canPlay, the other query param that Out sets when sending you In
+    // is a rough indicator that the timestamp was not typed
+    setTime(new Date(evernostianNowTimestamp), { precision: !!query.get('canPlay') ? 'drift' : 'minute' });
   } else {
     setTime(getTime(), { precision: 'drift' });
   }
@@ -199,10 +211,10 @@ export function goToNextTimeOfDay() {
   const nextIndex = TIMES.indexOf(time) + 1;
   if (nextIndex === TIMES.length) {
     if (currentDay + 1 > 31) {
-      // Where we loop back to the beginning. Expect this to change very soon.
+      // February begins
       setTime(new Date(BEGINNING_OF_FEBRUARY), { precision: 'drift' }); 
     } else {
-      setTime(new Date(2024, 0, currentDay + 1),{ precision: 'drift' }); // ???
+      setTime(new Date(2024, 0, currentDay + 1),{ precision: 'drift' });
     }
   } else {
     const nextTimeOfDay = TIMES[nextIndex]
