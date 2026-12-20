@@ -67,8 +67,8 @@ export function homeJanuary(comeHome: () => void) {
     // Another way out of Out (rather grim, will grow fuller and fuller of potential) or night (beautiful but uneventful)
     if (!wasTimeDeliberatelySet() && ['night', 'cloudy'].includes(scheduleForNow().weather)) {
       goToNextKindOfWeather();
-      setTimeDeliberatelySet(false);
     }
+    setTimeDeliberatelySet(false);
     window.location.assign(urlForOutNow());
   });
   
