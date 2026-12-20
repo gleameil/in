@@ -15,3 +15,10 @@ declare module 'markdown-it-ts' {
   }
   export default function markdownIt(options?: MarkdownItOptions): MarkdownIt;
 }
+
+declare const process: {
+  env: {
+    NODE_ENV: 'development' | 'production' | 'test';
+    [key: string]: string | undefined;
+  }
+}

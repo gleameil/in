@@ -1,10 +1,19 @@
 import { ImagePathAndAltText } from "../shared.constants";
 import { BEGINNING_OF_FEBRUARY, END_OF_FEBRUARY, FEBRUARY_FAVICON, LIMIT_OF_FEBRUARY_FORESIGHT_KEY, LIMITLESS } from "./time.februaryConstants";
 import { BEGINNING_OF_JANUARY, Day, JANUARY_FAVICON, JANUARY_SCHEDULE, Time, TimeForDay, TIMES } from "./time.januaryConstants";
-import { FAVICON_LINK_IDS, WindowWithClock } from "./time.sharedConstants";
+import { FAVICON_LINK_IDS, TIME_DELIBERATELY_SET_KEY, WindowWithClock } from "./time.sharedConstants";
 
 export function setMaxTime(time: string) {
   localStorage.setItem(LIMIT_OF_FEBRUARY_FORESIGHT_KEY, time);
+}
+
+function setCanVisitNightOrOut(canVisitNightOrOutValue: boolean) {
+  localStorage.setItem(TIME_DELIBERATELY_SET_KEY, `${canVisitNightOrOutValue}`);
+}
+
+export function canVisitNightOrOut(): boolean {
+  const canVisitNightString = localStorage.getItem(TIME_DELIBERATELY_SET_KEY);
+  return canVisitNightString === 'true';
 }
 
 export function isValidTime(time?: Date): boolean {
@@ -56,12 +65,23 @@ function showFaviconForMonth(month: number) {
 // Or if you set it yourself from the laptop
 // Of course, if you're willing to convert times to and from numerical timestamps,
 // You can do this in your own localstorage or via a query param as well
-export function setTime(time: Date) {
+export function setTime(time: Date, { precision }: { precision: 'minute' | 'day' | 'drift'}) {
   if (isValidTime(time)) {
     if (getTime().getMonth() !== time.getMonth()) {
       showFaviconForMonth(time.getMonth());
     }
     localStorage.setItem('evernostianNow', `${time.getTime()}`);
+    const isJanuary = time.getMonth() === 0;
+    // should be able to visit Cloudy/Out (infinite in January) or Night (long)
+    // if you are trying to (precision: 'minute')
+    // if you just came back from these times 
+    // or blundered into them through the passing of time
+    // in Jennie's Room (precision: 'drift') or the February calendar (precision: 'day')
+    // better to skip
+    // skipping itself leaves the precision 'drift'
+    if (isJanuary) {
+      setCanVisitNightOrOut(precision === 'minute');
+    }
   }
 }
 // the time stored in your browser's localStorage, or, failing that,
@@ -76,11 +96,19 @@ export function getTime(): Date {
 // Time only advances autonomously in January while you're inside
 // February time advances when you achieve goals
 export function advanceTimeBy(minutes: number) {
-  const newTime = new Date(getTime().valueOf() + 60000 * minutes);
-  if (isValidTime(newTime) && newTime.getTime() < BEGINNING_OF_FEBRUARY) {
-    setTime(new Date(getTime().valueOf() + 60000 * minutes))
+  const oldTime = getTime();
+  const newTime = new Date(oldTime.valueOf() + 60000 * minutes);
+  let precision: 'drift' | 'minute' | 'day'; 
+  if (timeOfDayFromDate(newTime) === timeOfDayFromDate(oldTime)) {
+    precision = canVisitNightOrOut() ? 'minute' : 'drift';
   } else {
-    setTime(new Date(BEGINNING_OF_FEBRUARY));
+    precision = 'drift';
+  }
+
+  if (isValidTime(newTime) && newTime.getTime() < BEGINNING_OF_FEBRUARY) {
+    setTime(new Date(getTime().valueOf() + 60000 * minutes), { precision })
+  } else {
+    setTime(new Date(BEGINNING_OF_FEBRUARY), { precision });
     stopTime();
   }
 }
@@ -90,9 +118,13 @@ export function setTimeFromQuery(query: URLSearchParams) {
   const evernostianNowTimestamp = parseInt(evernostianNowStringFromQuery ?? '');
   // should never be falsy, aka 0, aka the epoch, because this creation does not go that far back in time
   if (evernostianNowTimestamp) {
-    setTime(new Date(evernostianNowTimestamp));
+    // Setting the time by typing the timestamp manually should allow visiting Out and night
+    // Setting the time automatically on returning to in from out should not
+    // The presence of canPlay, the other query param that Out sets when sending you In
+    // is a rough indicator that the timestamp was not typed
+    setTime(new Date(evernostianNowTimestamp), { precision: !!query.get('canPlay') ? 'drift' : 'minute' });
   } else {
-    setTime(getTime());
+    setTime(getTime(), { precision: 'drift' });
   }
 }
 
@@ -179,16 +211,16 @@ export function goToNextTimeOfDay() {
   const nextIndex = TIMES.indexOf(time) + 1;
   if (nextIndex === TIMES.length) {
     if (currentDay + 1 > 31) {
-      // Where we loop back to the beginning. Expect this to change very soon.
-      setTime(new Date(2024, 0)); 
+      // February begins
+      setTime(new Date(BEGINNING_OF_FEBRUARY), { precision: 'drift' }); 
     } else {
-      setTime(new Date(2024, 0, currentDay + 1));
+      setTime(new Date(2024, 0, currentDay + 1),{ precision: 'drift' });
     }
   } else {
     const nextTimeOfDay = TIMES[nextIndex]
     const nextTimeOfDayInSchedule = JANUARY_SCHEDULE[currentDay - 1][nextTimeOfDay.name]
     const nextTime = new Date(2024, 0, currentDay, nextTimeOfDayInSchedule.hours, nextTimeOfDayInSchedule.minutes);
-    setTime(nextTime);
+    setTime(nextTime, { precision: 'drift' });
   }
 }
 
@@ -201,6 +233,9 @@ export function goToNextKindOfWeather() {
     let newWeather = oldWeather;
     while (newWeather === oldWeather) {
       goToNextTimeOfDay();
+      if (month() !== 0) {
+        break;
+      } 
       const newTime = timeOfDayFromDate();
       const newDay = dayOfTheMonth();
       newWeather = JANUARY_SCHEDULE[newDay - 1][newTime.name].weather;

@@ -71,7 +71,7 @@ export function makeClock(): HTMLDivElement {
         } else {
             now.setHours(now.getHours() + change)
         }
-        setTime(now);
+        setTime(now, { precision: 'minute' });
         showTime(minuteHand, hourHand);
         if (oldNow.getDate() !== getTime().getDate()) {
             showDate(oldNow);
@@ -150,7 +150,7 @@ export function makeCalendar(isHell: boolean): HTMLDivElement {
         square.addEventListener('click', () => {
             if (squareDate.getTime() <= end) {
                 const previousDay = document.getElementById(`calendar-square-${getMonth()}-${getTime().getDate()}`) as HTMLDivElement;                
-                setTime(new Date(2024, month, day, 0));
+                setTime(new Date(2024, month, day, 0), { precision: 'day' });
 
                 highlightToday(square, previousDay, holiday)
 

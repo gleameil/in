@@ -7,7 +7,7 @@ import { BEGINNING_OF_FEBRUARY, INITIAL_LIMIT_OF_FEBRUARY_FORESIGHT, LIMITLESS }
 const MIRROR_EFFECTS: MirrorEffectCatalog = {
     game: (comeHome: () => void) => {
         setMaxTime(`${INITIAL_LIMIT_OF_FEBRUARY_FORESIGHT}`);
-        setTime(new Date(BEGINNING_OF_FEBRUARY));
+        setTime(new Date(BEGINNING_OF_FEBRUARY), { precision: 'drift' });
         removeByClassName('side-wall-february');
         comeHome();
     },

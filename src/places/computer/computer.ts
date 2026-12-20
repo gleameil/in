@@ -40,7 +40,7 @@ function setUpTaskbar() {
   
   dateTimePicker.addEventListener('change', (event) => {
     const chosenDate = new Date((event.target as HTMLInputElement)?.value);
-    setTime(chosenDate);
+    setTime(chosenDate, { precision: 'minute' });
   })
   return createDivWithElements([dateTimePicker], ['computer'], 'computer-taskbar');
 }
